@@ -113,3 +113,10 @@ class DashboardRequest(BaseModel):
 class ExpensePoint(BaseModel):
     date: date
     amount: JsonDecimal
+
+
+class RecurringPayment(BaseModel):
+    id: UUID
+    merchant_name: str
+    amount: JsonDecimal
+    expected_on: date

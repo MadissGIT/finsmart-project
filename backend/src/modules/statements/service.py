@@ -153,7 +153,9 @@ class StatementService:
         save_rule: bool,
     ) -> None:
         transaction = await self._get_transaction(user_id=user_id, transaction_id=transaction_id)
-        if (category := await self._transaction_repository.get_category(category_id)) is None:
+        if (
+            category := await self._transaction_repository.get_category(category_id, user_id)
+        ) is None:
             raise InvalidCategoryError("Категория не найдена")
         await self._transaction_repository.correct_category(
             transaction=transaction,
@@ -165,7 +167,9 @@ class StatementService:
         self, user_id: UUID, payload: TransactionCreate
     ) -> tuple[Transaction, str]:
         if (
-            category := await self._transaction_repository.get_category(payload.category_id)
+            category := await self._transaction_repository.get_category(
+                payload.category_id, user_id
+            )
         ) is None:
             raise InvalidCategoryError("Категория не найдена")
         merchant = clean_merchant(payload.merchant_name)
@@ -197,7 +201,9 @@ class StatementService:
     async def get_transaction(self, user_id: UUID, transaction_id: UUID) -> tuple[Transaction, str]:
         transaction = await self._get_transaction(user_id=user_id, transaction_id=transaction_id)
         if (
-            category := await self._transaction_repository.get_category(transaction.category_id)
+            category := await self._transaction_repository.get_category(
+                transaction.category_id, user_id
+            )
         ) is None:
             raise InvalidCategoryError("Категория не найдена")
         return transaction, category.name
@@ -218,7 +224,9 @@ class StatementService:
         category_id = (
             payload.category_id if payload.category_id is not None else transaction.category_id
         )
-        if (category := await self._transaction_repository.get_category(category_id)) is None:
+        if (
+            category := await self._transaction_repository.get_category(category_id, user_id)
+        ) is None:
             raise InvalidCategoryError("Категория не найдена")
         changes = payload.model_dump(exclude_unset=True)
         if payload.merchant_name is not None:

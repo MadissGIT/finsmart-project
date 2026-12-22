@@ -1,7 +1,7 @@
 import type { CreateGoalRequest, DepositSource, Goal } from '@/entities/goal/model/types';
 import { financialToday, isCalendarDate } from '@/shared/lib/calendar';
 
-export type GoalStatus = 'active' | 'completed' | 'expired';
+export type GoalStatus = 'active' | 'completed' | 'expired' | 'closed';
 
 export const goalIcons = [
   { value: 'plane', label: 'Поездки' },
@@ -14,6 +14,7 @@ export const goalIcons = [
 export const goalStatusLabels: Record<GoalStatus, string> = {
   active: 'В процессе',
   completed: 'Цель достигнута',
+  closed: 'Закрыта досрочно',
   expired: 'Срок истёк',
 };
 
@@ -22,7 +23,7 @@ export const contributionSources: Record<DepositSource, string> = {
   discount: 'Экономия на скидках',
 };
 
-type GoalFields = Pick<Goal, 'target_amount' | 'current_amount' | 'deadline'>;
+type GoalFields = Pick<Goal, 'target_amount' | 'current_amount' | 'deadline' | 'closed_at'>;
 
 export function remainingAmount(goal: GoalFields) {
   return Math.max(0, Math.round(goal.target_amount * 100) - Math.round(goal.current_amount * 100)) / 100;
@@ -30,6 +31,7 @@ export function remainingAmount(goal: GoalFields) {
 
 export function goalStatus(goal: GoalFields, today = financialToday()): GoalStatus {
   if (remainingAmount(goal) === 0) return 'completed';
+  if (goal.closed_at) return 'closed';
   return goal.deadline < today ? 'expired' : 'active';
 }
 

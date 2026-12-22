@@ -43,12 +43,14 @@ function TransactionsWorkspace() {
     if (mode === 'add') setSaved(item);
     else setNotice('Изменения сохранены.');
   }
+  const visibleCategories = categories.filter((category) => !category.hidden || String(category.id) === filters.category_id);
   const filtered = !!(filters.q || filters.category_id || filters.operation_type || filters.from_date || filters.to_date);
   return <div className={'transactions-page' + (id ? ' transactions-page-detail' : '')}>
     {!id ? <>
       <div className="transactions-heading"><h1>Транзакции</h1><button type="button" className="transaction-icon-button" aria-label="Открыть фильтры" onClick={() => setMode('filters')} disabled={!categories.length}><TransactionAsset name="76cea.svg" /></button></div>
+      {transactions.auth.user && <Link className="text-link" to="/transactions/categories">Мои категории</Link>}
       <div className="transaction-search"><TransactionAsset name="1daac.svg" /><label htmlFor="transaction-search" className="sr-only">Поиск операций</label><input id="transaction-search" type="search" maxLength={255} placeholder="По организации или описанию" value={search.get('q') ?? ''} onChange={(event) => changeSearch({ q: event.target.value }, true)} /></div>
-      {categories.length ? <div className="transaction-category-chips" role="group" aria-label="Фильтр по категории"><button type="button" aria-pressed={!filters.category_id} onClick={() => changeSearch({ category_id: '' })}>Все</button>{categories.map((category) => <button type="button" key={category.id} aria-pressed={filters.category_id === String(category.id)} onClick={() => changeSearch({ category_id: String(category.id) })}><CategoryIcon id={category.id} />{category.name}</button>)}</div> : null}
+      {categories.length ? <div className="transaction-category-chips" role="group" aria-label="Фильтр по категории"><button type="button" aria-pressed={!filters.category_id} onClick={() => changeSearch({ category_id: '' })}>Все</button>{visibleCategories.map((category) => <button type="button" key={category.id} aria-pressed={filters.category_id === String(category.id)} onClick={() => changeSearch({ category_id: String(category.id) })}><CategoryIcon id={category.id} />{category.name}</button>)}</div> : null}
       {filtered ? <div className="transaction-active-filters"><span>{filters.operation_type === 'CREDIT' ? 'Доходы' : filters.operation_type === 'DEBIT' ? 'Расходы' : 'Все типы'}{filters.from_date || filters.to_date ? ` · ${filters.from_date || 'Начало'} — ${filters.to_date || 'Сегодня и позже'}` : ''}</span><button type="button" className="inline-link" onClick={() => { setSearch(new URLSearchParams()); }}>Сбросить</button></div> : null}
     </> : null}
     {status === 'anonymous' ? <div className="transactions-empty"><h2>Ваши операции появятся после входа</h2><p>Войдите, чтобы добавить доход или расход и загрузить банковскую выписку.</p><Link className="button-primary" to="/auth?next=/transactions">Войти</Link></div> : status === 'loading' ? <div className="transaction-loading" role="status">Загружаем операции…<div /><div /><div /></div> : status === 'error' ? <div className="transactions-empty"><p className="transaction-error" role="alert">{transactions.error}</p><button type="button" className="button-primary" onClick={transactions.reload}>Повторить загрузку</button><button type="button" className="text-link" onClick={() => setSearch(new URLSearchParams())}>К списку без фильтров</button></div> : data ? <>
@@ -65,7 +67,7 @@ function TransactionsWorkspace() {
       {mode === 'delete' && data.detail ? <TransactionDelete item={data.detail} onClose={close} onDeleted={() => { close(); back(); transactions.reload(); setNotice('Операция удалена.'); }} /> : null}
       {saved ? <TransactionSuccess item={saved} onClose={() => setSaved(null)} onView={() => { changeSearch({ transaction: saved.id }); setSaved(null); }} /> : null}
     </> : null}
-    {mode === 'filters' && categories.length ? <TransactionFilters filters={filters} categories={categories} onClose={close} onApply={(fields) => { changeSearch(fields); close(); }} /> : null}
+    {mode === 'filters' && categories.length ? <TransactionFilters filters={filters} categories={visibleCategories} onClose={close} onApply={(fields) => { changeSearch(fields); close(); }} /> : null}
     {notice ? <p className="transaction-notice" role="status">{notice}</p> : null}
     {id && status !== 'ready' ? <button className="text-link transaction-error-back" type="button" onClick={back}>К списку транзакций</button> : null}
   </div>;

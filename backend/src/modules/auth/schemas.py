@@ -9,6 +9,7 @@ from src.core.settings import get_project_settings
 
 ProfileGoal = Literal["expenses", "saving", "budget", "habits"]
 IncomeRange = Literal["under-30", "30-60", "60-100", "over-100", "private"]
+Avatar = Literal["fox", "cat", "panda", "owl", "frog", "bear"]
 
 
 class LoginRequest(BaseModel):
@@ -57,6 +58,9 @@ class UserResponse(BaseModel):
     income_range: IncomeRange | None = None
     preferences_saved: bool = False
     role: Literal["user", "admin", "moderator"] = "user"
+    avatar: Avatar | None = None
+    notifications_enabled: bool = True
+    display_currency: Literal["RUB", "USD", "EUR"] = "RUB"
 
 
 class InvalidCredentialsError(ValueError):
@@ -67,9 +71,33 @@ class UserAlreadyExistsError(ValueError):
     pass
 
 
+class AccountPassword(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    current_password: SecretStr = Field(min_length=10, max_length=128)
+
+
+class CredentialUpdate(AccountPassword):
+    email: EmailStr | None = None
+    password: SecretStr | None = Field(default=None, min_length=10, max_length=128)
+
+
+class NotificationPreference(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool
+
+
+class CurrencyPreference(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    currency: Literal["RUB", "USD", "EUR"]
+
+
 class ProfileUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     full_name: str = Field(min_length=1, max_length=200, pattern=r"\S")
     goal: ProfileGoal | None = None
     income_range: IncomeRange | None = None
+    avatar: Avatar | None = None

@@ -6,21 +6,25 @@ import { AchievementsPage } from './AchievementsPage';
 import { ChallengesPage } from './ChallengesPage';
 import { ProfilePage } from './ProfilePage';
 import { ProfileSettings } from './ProfileSettings';
+import { profilePath, settingsPath } from './paths';
 import '@/pages/more/more.css';
 import './profile.css';
 
 export default function ProfileRoutes() {
   const auth = useAuth();
-  const { pathname } = useLocation();
+  const { pathname, state } = useLocation();
 
   if (auth.status === 'anonymous') {
     return <Navigate to={'/auth?next=' + encodeURIComponent(pathname.replace(/\/$/, ''))} replace />;
   }
 
   if (!auth.user) {
+    const back = pathname === settingsPath
+      ? (state?.from === '/more/settings' ? '/more/settings' : profilePath)
+      : '/more';
     return (
       <div className="more-page profile-page">
-        <MoreHeading title="Профиль" back="/more" />
+        <MoreHeading title="Профиль" back={back} />
         {auth.error
           ? <MoreError error={auth.error} retry={auth.retryProfile} />
           : <p className="profile-note" role="status">Загружаем профиль…</p>}

@@ -57,6 +57,7 @@ function isAlert(value: unknown): value is DiagnosticAlert {
 function isDiagnosis(value: unknown): value is FinancialDiagnosis {
   return isRecord(value) && isScore(value.health_score) && Number.isInteger(value.health_score)
     && typeof value.status === 'string' && typeof value.color === 'string' && /^#[0-9a-f]{6}$/i.test(value.color)
+    && (value.persona === undefined || typeof value.persona === 'string')
     && isRecord(value.indices) && isScore(value.indices.balance) && isScore(value.indices.budget)
     && isScore(value.indices.goals) && isScore(value.indices.regularity)
     && Array.isArray(value.alerts) && value.alerts.every(isAlert)

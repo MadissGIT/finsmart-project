@@ -16,3 +16,20 @@ export async function getCategories(signal?: AbortSignal): Promise<Category[]> {
   if (!Array.isArray(data) || !data.every(isCategory)) throw new Error('Unexpected categories response');
   return data;
 }
+
+export async function getMyCategories(signal: AbortSignal): Promise<Category[]> {
+  const { data } = await api.get<unknown>('/categories/mine', { signal });
+  if (!Array.isArray(data) || !data.every((row) => isCategory(row)
+    && typeof row.personal === 'boolean' && typeof row.hidden === 'boolean')) {
+    throw new Error('Unexpected categories response');
+  }
+  return data;
+}
+
+export async function createPersonalCategory(name: string, budgetGroup: Category['budget_group']) {
+  await api.post('/categories', { name, budget_group: budgetGroup });
+}
+
+export async function setCategoryVisibility(id: number, hidden: boolean) {
+  await api.put('/categories/' + id + '/visibility', { hidden });
+}

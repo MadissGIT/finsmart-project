@@ -40,7 +40,8 @@ test('«Ещё» открывает профиль и общие настрой�
   const biometrics = page.getByRole('switch', { name: 'Биометрия' });
   await expect(notifications).toBeChecked();
   await expect(biometrics).not.toBeChecked();
-  await notifications.uncheck();
+  await notifications.click();
+  await expect(notifications).not.toBeChecked();
   await biometrics.check();
   await page.reload();
   await expect(notifications).not.toBeChecked();
@@ -58,7 +59,33 @@ test('«Ещё» открывает профиль и общие настрой�
   await page.getByRole('link', { name: 'Назад', exact: true }).click();
   await expect(page).toHaveURL(/\/more\/settings$/);
   await page.getByRole('button', { name: 'Выйти из аккаунта', exact: true }).click();
-  await expect(page).toHaveURL(/\/welcome$/);
+  await expect(page).toHaveURL(/\/auth$/);
   await page.goto('/more/settings');
   await expect(page.getByRole('link', { name: 'Войти в аккаунт' })).toBeVisible();
+});
+
+test('калькулятор открывается из «Ещё» и рассчитывает экономию без входа', async ({ page }, info) => {
+  if (info.project.name === 'mobile') await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto('/more');
+  await page.getByRole('link', { name: /Калькулятор экономии/ }).click();
+  await expect(page).toHaveURL(/\/more\/calculator$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Калькулятор экономии' })).toBeVisible();
+  await page.getByLabel('Расходы в месяц').fill('10000');
+  const reduction = page.getByLabel('Сократить на');
+  await reduction.fill('20');
+  await expect(page.locator('output')).toContainText(/2\s*000\s*₽ в месяц/);
+  await expect(page.locator('output')).toContainText(/24\s*000\s*₽ за год/);
+  await page.getByLabel('Сумма цели, ₽').fill('5500');
+  await expect(page.getByText('Примерно 3 месяца')).toBeVisible();
+  await reduction.fill('0');
+  await expect(page.getByText('Для расчёта нужна экономия больше 0 ₽.')).toBeVisible();
+  await reduction.fill('101');
+  await expect(page.locator('output')).toContainText('от 0 до 100%');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole('link', { name: 'Назад', exact: true }).click();
+  await expect(page).toHaveURL(/\/more$/);
+
+  await page.goto('/welcome');
+  await expect(page).toHaveURL('/');
+  await expect(page.getByRole('heading', { level: 1, name: 'Привет!' })).toBeVisible();
 });

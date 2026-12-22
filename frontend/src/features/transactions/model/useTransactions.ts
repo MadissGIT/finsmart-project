@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import axios from 'axios';
-import { getCategories } from '@/entities/category/api';
+import { getMyCategories } from '@/entities/category/api';
 import type { Category } from '@/entities/category/model/types';
 import { getTransaction, listTransactions } from '@/entities/transaction/transactions-api';
 import type { Transaction } from '@/entities/transaction/model/types';
@@ -27,7 +27,7 @@ export function useTransactions() {
   useEffect(() => {
     if (!enabled) return;
     const controller = new AbortController();
-    Promise.all([getCategories(controller.signal), id ? getTransaction(id, controller.signal).then((detail) => ({ items: [], hasNext: false, detail })) : listTransactions({ q, category_id, operation_type, from_date, to_date, page }, controller.signal).then((list) => ({ ...list, detail: null }))])
+    Promise.all([getMyCategories(controller.signal), id ? getTransaction(id, controller.signal).then((detail) => ({ items: [], hasNext: false, detail })) : listTransactions({ q, category_id, operation_type, from_date, to_date, page }, controller.signal).then((list) => ({ ...list, detail: null }))])
       .then(([categories, list]) => { if (!controller.signal.aborted) setResult({ key, data: { categories, ...list } }); })
       .catch((error: unknown) => {
         if (!controller.signal.aborted) setResult({ key, error: id && axios.isAxiosError(error) && error.response?.status === 404 ? 'Операция не найдена или уже удалена.' : getRequestErrorMessage(error) });

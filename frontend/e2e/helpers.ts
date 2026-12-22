@@ -31,6 +31,7 @@ export async function mockAccount(page: Page, options: { empty?: boolean } = {})
   let refresh = 'test-refresh-1';
   let refreshCount = 0;
   let importCount = 0;
+  let notificationsEnabled = true;
   const budgetRequests: string[] = [];
   const diagnosisRequests: string[] = [];
   const authRequests: string[] = [];
@@ -72,9 +73,13 @@ export async function mockAccount(page: Page, options: { empty?: boolean } = {})
       }
       return json(route, 200, points);
     }
-    if (['/users/me', '/analytics/budget', '/analytics/dashboard', '/transactions/import-statement', '/goals', '/gamification/progress', '/limits'].includes(path)) {
+    if (['/users/me', '/users/me/notifications', '/analytics/budget', '/analytics/dashboard', '/transactions/import-statement', '/goals', '/gamification/progress', '/limits'].includes(path)) {
       if (request.headers().authorization !== 'Bearer ' + access) return json(route, 401, { detail: 'Требуется вход' });
-      if (path === '/users/me') return json(route, 200, { id: TEST_USER_ID, email, full_name: fullName, birth_date: birthDate, goal, income_range: incomeRange, preferences_saved: true, created_at: '2026-10-01T00:00:00Z' });
+      if (path === '/users/me/notifications') {
+        notificationsEnabled = request.postDataJSON().enabled === true;
+        return json(route, 200, { notifications_enabled: notificationsEnabled });
+      }
+      if (path === '/users/me') return json(route, 200, { id: TEST_USER_ID, email, full_name: fullName, birth_date: birthDate, goal, income_range: incomeRange, preferences_saved: true, notifications_enabled: notificationsEnabled, created_at: '2026-10-01T00:00:00Z' });
       if (path === '/gamification/progress') return json(route, 200, {
         items: [], challenges: [], reward_points: 0,
         league: { title: 'Бронзовая', minimum: 0, next_title: 'Серебряная', next_minimum: 50 },
