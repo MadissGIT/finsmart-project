@@ -3,6 +3,8 @@ import type { ReactNode } from 'react';
 import { Bell, ChevronRight, Languages, ScanFace, ShieldCheck, Sun, UserRound } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
+import { updateNotificationPreference } from '@/entities/user/api';
+import { useApiMutation } from '@/shared/api/useApiMutation';
 import { version } from '../../../package.json';
 import { useAuth } from '@/features/auth/model/context';
 import { useOnboarding } from '@/features/onboarding/model/context';
@@ -13,15 +15,13 @@ import { MoreHeading } from './MoreUi';
 import './more-settings.css';
 
 const storageKey = 'finsmart.app-settings-preview.v1';
-const initialPreferences = { notifications: true, biometrics: false };
-type Preference = keyof typeof initialPreferences;
+const initialPreferences = { biometrics: false };
 
 function readPreferences(): typeof initialPreferences {
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(storageKey) ?? 'null');
     if (isRecord(saved)) {
       return {
-        notifications: typeof saved.notifications === 'boolean' ? saved.notifications : initialPreferences.notifications,
         biometrics: typeof saved.biometrics === 'boolean' ? saved.biometrics : initialPreferences.biometrics,
       };
     }
@@ -62,25 +62,35 @@ export function MoreSettingsPage() {
   const [preferences, setPreferences] = useState(readPreferences);
   const [notice, setNotice] = useState('');
   const [detail, setDetail] = useState<keyof typeof details | null>(null);
-  const { status, signOut } = useAuth();
+  const { status, signOut, user, retryProfile } = useAuth();
+  const [notificationChoice, setNotificationChoice] = useState<{ userId: string; enabled: boolean }>();
+  const notificationMutation = useApiMutation();
+  const notificationsEnabled = notificationChoice && notificationChoice.userId === user?.id
+    ? notificationChoice.enabled : user?.notifications_enabled !== false;
+
+  function setNotifications(checked: boolean) {
+    if (!user) return;
+    void notificationMutation.run(() => updateNotificationPreference(checked), () => {
+      setNotificationChoice({ userId: user.id, enabled: checked });
+      retryProfile();
+    });
+  }
   const { resetSession } = useOnboarding();
   const navigate = useNavigate();
   const modal = detail ? details[detail] : null;
 
-  function setPreference(key: Preference, checked: boolean) {
-    const next = { ...preferences, [key]: checked };
+  function setBiometrics(checked: boolean) {
+    const next = { biometrics: checked };
     setPreferences(next);
     try { localStorage.setItem(storageKey, JSON.stringify(next)); }
     catch { /* Переключатель продолжает работать в открытом приложении. */ }
-    setNotice(key === 'notifications'
-      ? 'Предпросмотр настройки уведомлений. Колокольчик работает как обычно.'
-      : 'Предпросмотр настройки биометрии. Биометрический вход пока недоступен.');
+    setNotice('Предпросмотр настройки биометрии. Биометрический вход пока недоступен.');
   }
 
   function leaveAccount() {
     signOut();
     resetSession();
-    navigate('/welcome', { replace: true });
+    navigate('/auth', { replace: true });
   }
 
   return (
@@ -89,8 +99,8 @@ export function MoreSettingsPage() {
       <div className="more-settings-list">
         <label className="more-setting-row">
           <SettingContent icon={Bell} title="Уведомления">
-            <input type="checkbox" role="switch" className="more-setting-switch" checked={preferences.notifications}
-              onChange={(event) => setPreference('notifications', event.target.checked)} />
+            <input type="checkbox" role="switch" className="more-setting-switch" checked={notificationsEnabled} disabled={!user || notificationMutation.busy}
+              onChange={(event) => setNotifications(event.target.checked)} />
           </SettingContent>
         </label>
         <button type="button" className="more-setting-row" onClick={() => setDetail('theme')}>
@@ -102,7 +112,7 @@ export function MoreSettingsPage() {
         <label className="more-setting-row">
           <SettingContent icon={ScanFace} title="Биометрия">
             <input type="checkbox" role="switch" className="more-setting-switch" checked={preferences.biometrics}
-              onChange={(event) => setPreference('biometrics', event.target.checked)} />
+              onChange={(event) => setBiometrics(event.target.checked)} />
           </SettingContent>
         </label>
         <Link className="more-setting-row" to={settingsPath} state={{ from: '/more/settings' }}>
@@ -112,6 +122,7 @@ export function MoreSettingsPage() {
           <SettingContent icon={ShieldCheck} title="Конфиденциальность"><ChevronRight size={15} aria-hidden="true" /></SettingContent>
         </button>
       </div>
+      {notificationMutation.error && <p className="field-error" role="alert">{notificationMutation.error}</p>}
       {notice && <p className="more-setting-notice" role="status">{notice}</p>}
       <div className="more-settings-footer">
         <Link className="more-settings-about" to="/more/about">

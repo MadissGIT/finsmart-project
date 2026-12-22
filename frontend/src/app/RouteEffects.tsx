@@ -2,14 +2,14 @@ import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 
 const titles: Record<string, string> = {
-  '/': 'Обзор', '/welcome': 'Добро пожаловать', '/register': 'Регистрация',
+  '/': 'Обзор', '/register': 'Регистрация',
   '/register/profile': 'Немного о себе', '/register/success': 'Регистрация успешна',
-  '/setup': 'Первичная настройка', '/transactions': 'Операции', '/analytics': 'Аналитика',
+  '/setup': 'Первичная настройка', '/transactions': 'Операции', '/transactions/categories': 'Мои категории', '/analytics': 'Аналитика',
   '/goals': 'Финансовые цели', '/auth': 'Профиль', '/discounts': 'Скидки', '/more': 'Ещё',
   '/more/profile': 'Профиль', '/more/profile/settings': 'Настройки профиля',
   '/more/profile/achievements': 'Достижения', '/more/profile/achievements/statistics': 'Статистика достижений',
   '/more/profile/challenges': 'Челленджи',
-  '/more/knowledge': 'База знаний', '/more/faq': 'Вопрос-ответ',
+  '/more/calculator': 'Калькулятор экономии', '/more/knowledge': 'База знаний', '/more/faq': 'Вопрос-ответ',
   '/more/support': 'Поддержка', '/more/about': 'О приложении',
 };
 

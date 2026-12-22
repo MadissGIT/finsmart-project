@@ -1,4 +1,7 @@
 services:
+  api:
+    environment:
+      FINSMART_DEMO_LOGIN: "true"
   web:
     build: ./frontend
     depends_on:

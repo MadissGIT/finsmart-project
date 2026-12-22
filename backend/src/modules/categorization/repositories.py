@@ -38,5 +38,7 @@ class CategorizationRepository:
         return dict(result.tuples().all())
 
     async def list_categories(self) -> list[Category]:
-        result = await self._session.scalars(select(Category).order_by(Category.id))
+        result = await self._session.scalars(
+            select(Category).where(Category.owner_id.is_(None)).order_by(Category.id)
+        )
         return list(result.all())

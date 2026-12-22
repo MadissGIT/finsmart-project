@@ -13,7 +13,7 @@ export const api = axios.create({
 export const financialDataChanges = new EventTarget();
 
 const refreshClient = axios.create({ baseURL: '/api/v1', timeout: 10_000 });
-const publicAuthPath = /^\/auth\/(login|register|refresh)(\?|$)/;
+const publicAuthPath = /^\/auth\/(login|register|refresh|demo)(\?|$)/;
 type AuthRequestConfig = InternalAxiosRequestConfig & { authRetried?: boolean; authGeneration?: number };
 let refreshTask: { token: string; promise: Promise<AuthTokens> } | null = null;
 
@@ -53,7 +53,7 @@ api.interceptors.response.use((response) => {
   const config = response.config as AuthRequestConfig;
   if (getAuthTokens() && config.authGeneration === getAuthGeneration()
     && /^(post|put|patch|delete)$/i.test(config.method ?? '')
-    && /^\/(transactions|goals|limits)(?:[/?]|$)/.test(config.url ?? '')) {
+    && /^\/(?:transactions|goals|limits|articles\/[^/]+\/reading)(?:[/?]|$)/.test(config.url ?? '')) {
     financialDataChanges.dispatchEvent(new Event('change'));
   }
   return response;

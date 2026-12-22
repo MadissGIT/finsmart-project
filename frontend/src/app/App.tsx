@@ -5,7 +5,6 @@ import { AuthProvider } from '@/features/auth/AuthProvider';
 import { NotificationsProvider } from '@/features/notifications/NotificationsProvider';
 import { AppLayout } from '@/widgets/app-layout/AppLayout';
 import { OnboardingLayout } from '@/widgets/onboarding/OnboardingLayout';
-import { WelcomePage } from '@/pages/welcome/WelcomePage';
 import { RegisterPage } from '@/pages/register/RegisterPage';
 import { ProfileSetupPage } from '@/pages/register-profile/ProfileSetupPage';
 import { RegistrationSuccessPage } from '@/pages/register-success/RegistrationSuccessPage';
@@ -23,8 +22,10 @@ const AdminRoutes = lazy(() => import('@/pages/admin/AdminRoutes'));
 const ProfileRoutes = lazy(() => import('@/pages/profile/ProfileRoutes'));
 const AnalyticsPage = lazy(() => import('@/pages/analytics/AnalyticsPage'));
 
+const PersonalCategoriesPage = lazy(() => import('@/pages/transactions/PersonalCategoriesPage').then((module) => ({ default: module.PersonalCategoriesPage })));
 const TransactionsPage = lazy(() => import('@/pages/transactions/TransactionsPage').then((module) => ({ default: module.TransactionsPage })));
 const GoalsPage = lazy(() => import('@/pages/goals/GoalsPage').then((module) => ({ default: module.GoalsPage })));
+const SavingsCalculatorPage = lazy(() => import('@/pages/more/SavingsCalculatorPage').then((module) => ({ default: module.SavingsCalculatorPage })));
 const KnowledgePage = lazy(() => import('@/pages/more/KnowledgePage').then((module) => ({ default: module.KnowledgePage })));
 const ArticlePage = lazy(() => import('@/pages/more/ArticlePage').then((module) => ({ default: module.ArticlePage })));
 const DiscountsPage = lazy(() => import('@/pages/discounts/DiscountsPage').then((module) => ({ default: module.DiscountsPage })));
@@ -37,8 +38,8 @@ export function App() {
         <Suspense fallback={<p className="p-8" role="status">Загружаем страницу…</p>}>
           <Routes>
             <Route path="admin/*" element={<AdminRoutes />} />
+            <Route path="welcome" element={<Navigate to="/" replace />} />
             <Route element={<OnboardingLayout />}>
-              <Route path="welcome" element={<WelcomePage />} />
               <Route path="register" element={<RegisterPage />} />
               <Route path="register/profile" element={<ProfileSetupPage />} />
               <Route path="register/success" element={<RegistrationSuccessPage />} />
@@ -48,11 +49,13 @@ export function App() {
               <Route index element={<DashboardPage />} />
               <Route path="dashboard" element={<Navigate to="/" replace />} />
               <Route path="transactions" element={<TransactionsPage />} />
+              <Route path="transactions/categories" element={<PersonalCategoriesPage />} />
               <Route path="analytics" element={<AnalyticsPage />} />
               <Route path="goals" element={<GoalsPage />} />
               <Route path="goals/:goalId" element={<GoalsPage />} />
               <Route path="discounts" element={<DiscountsPage />} />
               <Route path="more" element={<MorePage />} />
+              <Route path="more/calculator" element={<SavingsCalculatorPage />} />
               <Route path="more/settings" element={<MoreSettingsPage />} />
               <Route path="more/knowledge" element={<KnowledgePage />} />
               <Route path="more/knowledge/:articleId" element={<ArticlePage />} />

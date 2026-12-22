@@ -29,7 +29,7 @@ test('проверяет поля, показывает пароль и объя
 test('регистрация, импорт, сохранение входа и выход из аккаунта', async ({ page }) => {
   const api = await mockAccount(page, { empty: true });
   await page.setViewportSize({ width: 320, height: 700 });
-  await page.goto('/welcome');
+  await page.goto('/auth');
   await page.getByRole('link', { name: 'Создать аккаунт', exact: true }).click();
   await page.getByLabel('Email', { exact: true }).fill('maxim@example.com');
   await page.getByLabel('Пароль', { exact: true }).fill(TEST_PASSWORD);
@@ -72,7 +72,7 @@ test('регистрация, импорт, сохранение входа и �
   await expect(page.getByLabel('Уровень дохода (в месяц)', { exact: true })).toHaveValue('30-60');
   await expect(page.getByLabel('Дата рождения', { exact: true })).toHaveValue('29.02.2000');
   await page.getByRole('button', { name: 'Выйти', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'ФинСмарт', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'С возвращением!', exact: true })).toBeVisible();
   expect(await page.evaluate(() => sessionStorage.getItem('finsmart.auth.v1'))).toBeNull();
   await page.goto('/');
   await expect(page.locator('.dashboard-summary dd')).toHaveText(['—', '—']);

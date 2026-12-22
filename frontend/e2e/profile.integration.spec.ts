@@ -78,7 +78,7 @@ test('профиль получает дату и достижения из API,
 
   await page.goto('/more/profile/settings');
   await page.getByRole('button', { name: 'Выйти', exact: true }).click();
-  await expect(page).toHaveURL(/\/welcome$/);
+  await expect(page).toHaveURL(/\/auth$/);
 
   const otherEmail = 'profile-other-' + randomUUID() + '@example.com';
   expect((await request.post('/api/v1/auth/register', {
@@ -88,7 +88,7 @@ test('профиль получает дату и достижения из API,
   await expect(page.getByLabel('Цель', { exact: true })).toHaveValue('');
   await expect(page.getByLabel('Уровень дохода (в месяц)', { exact: true })).toHaveValue('');
   await page.getByRole('button', { name: 'Выйти', exact: true }).click();
-  await expect(page).toHaveURL(/\/welcome$/);
+  await expect(page).toHaveURL(/\/auth$/);
 
   await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
   const freshTab = await page.context().newPage();

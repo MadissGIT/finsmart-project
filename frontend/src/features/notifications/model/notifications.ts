@@ -1,3 +1,4 @@
+import type { RecurringPayment } from '@/entities/analytics/recurring';
 import type { GameProgress } from '@/entities/gamification/api';
 import type { Goal } from '@/entities/goal/model/types';
 import type { LimitUsage } from '@/entities/limit/api';
@@ -62,6 +63,17 @@ export function createGoalNotifications(goals: Goal[], today: string): Financial
       action: 'Посмотреть цель',
       to: '/goals/' + goal.id,
     }));
+}
+
+export function createRecurringNotifications(payments: RecurringPayment[]): FinancialNotification[] {
+  return payments.map((payment) => ({
+    id: 'recurring:' + payment.id + ':' + payment.expected_on,
+    tone: 'limit',
+    title: 'Возможное регулярное списание',
+    message: 'Около ' + formatDeadline(payment.expected_on) + ' · ' + payment.merchant_name + ' · ' + formatMoney(payment.amount) + '.',
+    action: 'Посмотреть операции',
+    to: '/transactions?q=' + encodeURIComponent(payment.merchant_name),
+  }));
 }
 
 export function loadNotificationStatuses(key: string): NotificationStatuses | null {

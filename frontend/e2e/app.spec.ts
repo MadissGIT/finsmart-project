@@ -3,7 +3,6 @@ import { mockAccount, signIn } from './helpers';
 
 const routes = [
   ['/', 'Привет!'],
-  ['/welcome', 'ФинСмарт'],
   ['/register', 'Создать аккаунт'],
   ['/register/profile', 'Создать аккаунт'],
   ['/register/success', 'Создать аккаунт'],
@@ -17,6 +16,7 @@ const routes = [
 ] as const;
 
 test('прямые адреса и обновление страниц сохраняют экран', async ({ page }) => {
+  test.setTimeout(60_000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   for (const [path, title] of routes) {

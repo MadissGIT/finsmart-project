@@ -16,6 +16,8 @@ export interface Goal {
   weekly_payment_recommended: number;
   progress_percent: number;
   months_left: number;
+  closed_at?: string | null;
+  forecast_date?: string | null;
   exceeds_half_income: boolean;
   warning: string | null;
 }
