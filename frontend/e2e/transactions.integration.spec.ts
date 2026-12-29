@@ -32,12 +32,16 @@ test('операция проходит создание, refresh, правку,
   const user = await account(request);
   const grocery = user.categories.find((category: { id: number }) => category.id === 1);
   const health = user.categories.find((category: { id: number }) => category.id === 4);
+  // Форма и «Обзор» должны видеть один месяц даже при запуске на границе месяцев.
+  await page.clock.setFixedTime(new Date());
   await signIn(page, user.email);
   await page.getByRole('link', { name: 'Добавить операцию', exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Добавить операцию', exact: true })).toBeVisible();
   await page.getByLabel('Сумма', { exact: true }).fill('1250,50');
   await page.getByRole('radio', { name: grocery.name, exact: true }).check();
-  await page.getByLabel('Дата и время', { exact: true }).fill('2026-11-23T14:30');
+  const dateTime = page.getByLabel('Дата и время', { exact: true });
+  const [today] = (await dateTime.inputValue()).split('T');
+  await dateTime.fill(today + 'T14:30');
   await page.getByLabel('Организация или описание', { exact: true }).fill('PYATEROCHKA 12344');
   await page.getByText('Комментарий', { exact: true }).click();
   await page.getByLabel('Комментарий к операции', { exact: true }).fill('Проверка записи через интерфейс');

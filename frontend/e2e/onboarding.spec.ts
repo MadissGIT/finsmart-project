@@ -31,6 +31,7 @@ test('регистрация, импорт, сохранение входа и �
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto('/auth');
   await page.getByRole('link', { name: 'Создать аккаунт', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Создать аккаунт', exact: true })).toBeVisible();
   await page.getByLabel('Email', { exact: true }).fill('maxim@example.com');
   await page.getByLabel('Пароль', { exact: true }).fill(TEST_PASSWORD);
   await page.getByLabel('Повторите пароль', { exact: true }).fill(TEST_PASSWORD);

@@ -56,6 +56,7 @@ test('«Ещё» открывает профиль и общие настрой�
 
   await page.getByRole('link', { name: 'Личные данные', exact: true }).click();
   await expect(page).toHaveURL(/\/more\/profile\/settings$/);
+  await expect(page.getByRole('heading', { name: 'Профиль', exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Назад', exact: true }).click();
   await expect(page).toHaveURL(/\/more\/settings$/);
   await page.getByRole('button', { name: 'Выйти из аккаунта', exact: true }).click();
