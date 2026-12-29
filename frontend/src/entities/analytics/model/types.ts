@@ -57,6 +57,7 @@ export interface DiagnosticAlert {
 export interface FinancialDiagnosis {
   health_score: number;
   status: string;
+  persona?: string;
   color: string;
   indices: { balance: number; budget: number; goals: number; regularity: number };
   alerts: DiagnosticAlert[];

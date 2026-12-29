@@ -39,7 +39,7 @@ export function RegisterPage() {
 
   return (
     <>
-      <RegistrationSteps step={1} backTo="/welcome" />
+      <RegistrationSteps step={1} backTo="/auth" />
       <h1 className="onboarding-title">Создать аккаунт</h1>
       <p className="onboarding-description">Начните управлять финансами проще</p>
       <form className="registration-form" noValidate onSubmit={submit}>

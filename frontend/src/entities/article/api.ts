@@ -36,3 +36,19 @@ export async function getArticle(id: string, signal: AbortSignal): Promise<Artic
   if (!isArticle(data) || data.id !== id) throw new ApiContractError();
   return data;
 }
+
+function parseReading(data: unknown): number {
+  if (!isRecord(data) || typeof data.points !== 'number'
+    || !Number.isSafeInteger(data.points) || data.points < 0) throw new ApiContractError();
+  return data.points;
+}
+
+export async function getReadingPoints(id: string, signal: AbortSignal) {
+  const { data } = await api.get<unknown>('/articles/' + encodeURIComponent(id) + '/reading', { signal });
+  return parseReading(data);
+}
+
+export async function markArticleRead(id: string) {
+  const { data } = await api.put<unknown>('/articles/' + encodeURIComponent(id) + '/reading');
+  return parseReading(data);
+}

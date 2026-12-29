@@ -1,15 +1,20 @@
 import calendar
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
+from decimal import DecimalException
 from typing import Annotated, Literal
+from xml.etree.ElementTree import ParseError
 from zoneinfo import ZoneInfo
 
+from defusedxml.common import DefusedXmlException
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.settings import get_project_settings
 from src.db.database import get_async_session
 from src.db.models import User
+from src.modules.analytics.diagnosis import upcoming_payments
 from src.modules.analytics.health import FinancialHealthService
+from src.modules.analytics.rates import ExchangeRates, get_exchange_rates
 from src.modules.analytics.repositories import AnalyticsRepository
 from src.modules.analytics.schemas import (
     BudgetDashboard,
@@ -17,6 +22,7 @@ from src.modules.analytics.schemas import (
     DashboardRequest,
     ExpensePoint,
     IdleCash,
+    RecurringPayment,
 )
 from src.modules.analytics.service import AnalyticsService
 from src.modules.goals.repositories import GoalRepository
@@ -125,3 +131,34 @@ async def expense_trend(
         return await service.expense_trend(user.id, from_date, to_date, weekly=group_by == "week")
     except ValueError as err:
         raise HTTPException(422, str(err)) from err
+
+
+@router.get("/recurring")
+async def recurring(
+    user: Annotated[User, Depends(get_current_user)],
+    session: Annotated[AsyncSession, Depends(get_async_session)],
+) -> list[RecurringPayment]:
+    timezone = ZoneInfo(get_project_settings().financial_timezone)
+    today = datetime.now(timezone).date()
+    rows = await AnalyticsRepository(session).diagnosis_rows(
+        user.id,
+        datetime.combine(today - timedelta(days=100), time.min, timezone),
+        datetime.combine(today + timedelta(days=1), time.min, timezone),
+    )
+    return upcoming_payments(rows, today, timezone)
+
+
+@router.get("/exchange-rates")
+def exchange_rates() -> ExchangeRates:
+    today = datetime.now(ZoneInfo(get_project_settings().financial_timezone)).date()
+    try:
+        return get_exchange_rates(today)
+    except (
+        OSError,
+        ValueError,
+        KeyError,
+        DecimalException,
+        ParseError,
+        DefusedXmlException,
+    ) as err:
+        raise HTTPException(503, "Курсы валют временно недоступны") from err

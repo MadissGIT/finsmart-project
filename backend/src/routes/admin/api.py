@@ -153,7 +153,11 @@ async def block_user(user_id: UUID, payload: UserBlock, admin: Admin, session: S
 
 @router.get("/categories")
 async def categories(_staff: Staff, session: Session) -> list[CategoryRow]:
-    rows = list(await session.scalars(select(Category).order_by(Category.id)))
+    rows = list(
+        await session.scalars(
+            select(Category).where(Category.owner_id.is_(None)).order_by(Category.id)
+        )
+    )
     keywords: dict[int, list[str]] = {}
     result = await session.execute(
         select(CategoryRule.category_id, CategoryRule.pattern)
@@ -179,7 +183,12 @@ async def save_category(
 ) -> CategoryRow:
     rows = {
         row.id: row
-        for row in await session.scalars(select(Category).order_by(Category.id).with_for_update())
+        for row in await session.scalars(
+            select(Category)
+            .where(Category.owner_id.is_(None))
+            .order_by(Category.id)
+            .with_for_update()
+        )
     }
     parent_id = payload.parent_id
     while parent_id is not None:
@@ -275,7 +284,7 @@ async def save_discount(
     offer_id: UUID | None, payload: DiscountInput, staff: User, session: AsyncSession
 ) -> DiscountRow:
     category = await session.get(Category, payload.category_id)
-    if category is None:
+    if category is None or category.owner_id is not None:
         raise HTTPException(422, "Выберите системную категорию")
     if offer_id is None:
         row = Discount(id=uuid4())

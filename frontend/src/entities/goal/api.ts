@@ -23,6 +23,8 @@ function parseGoal(value: unknown): Goal {
     || !isNonNegative(value.weekly_payment_recommended)
     || !isPercent(value.progress_percent)
     || !isNonNegative(value.months_left)
+    || (value.closed_at != null && (typeof value.closed_at !== 'string' || !Number.isFinite(Date.parse(value.closed_at))))
+    || (value.forecast_date != null && (typeof value.forecast_date !== 'string' || !isCalendarDate(value.forecast_date)))
     || typeof value.exceeds_half_income !== 'boolean'
     || !(value.warning === null || typeof value.warning === 'string')) {
     throw new ApiContractError();
@@ -77,6 +79,10 @@ export async function depositGoal(id: string, fields: GoalDepositRequest): Promi
     acceleration_days: data.acceleration_days,
     message: data.message,
   };
+}
+
+export async function closeGoal(id: string): Promise<void> {
+  await api.put('/goals/' + id + '/close');
 }
 
 export async function deleteGoal(id: string) {

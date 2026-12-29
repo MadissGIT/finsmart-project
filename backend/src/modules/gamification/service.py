@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.settings import get_project_settings
 from src.db.models import (
+    ArticleRead,
     BankSource,
     Goal,
     GoalContribution,
@@ -249,8 +250,18 @@ class Gamification:
                 current = 0 if rule.metric in EVENT_METRICS else metrics.get(rule.metric, 0)
                 progress = BadgeProgress(current=min(current, rule.target), target=rule.target)
             badges.append(Badge(**item, progress=progress))
-        points = sum(badge.points for badge in badges if badge.unlocked) + sum(
-            challenge.points for challenge in completed
+        reading_points = (
+            await self.session.scalar(
+                select(func.coalesce(func.sum(ArticleRead.points), 0)).where(
+                    ArticleRead.user_id == self.user_id
+                )
+            )
+            or 0
+        )
+        points = (
+            reading_points
+            + sum(badge.points for badge in badges if badge.unlocked)
+            + sum(challenge.points for challenge in completed)
         )
         return GameProgress(
             items=badges, challenges=challenges, reward_points=points, league=account_league(points)

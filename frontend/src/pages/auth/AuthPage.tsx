@@ -3,6 +3,8 @@ import type { FormEvent } from 'react';
 import axios from 'axios';
 import { Mail } from 'lucide-react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { getDemoAvailability } from '@/entities/user/api';
+import { useApiQuery } from '@/shared/api/useApiQuery';
 import { useAuth } from '@/features/auth/model/context';
 import { useOnboarding } from '@/features/onboarding/model/context';
 import { getRequestErrorMessage } from '@/shared/api/client';
@@ -20,7 +22,29 @@ export function AuthPage() {
   const [busy, setBusy] = useState(false);
   const [loginDestination, setLoginDestination] = useState<string | null>(null);
 
-  function signOut() { auth.signOut(); resetSession(); navigate('/welcome'); }
+  const demo = useApiQuery(getDemoAvailability, auth.status === 'anonymous');
+
+  async function startDemo() {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    setLoginDestination('/');
+    try {
+      const demoEmail = await auth.signInDemo();
+      updateSession({ email: demoEmail, fullName: '', goal: '', incomeRange: '', stage: 'complete' });
+    } catch (err) { setError(getRequestErrorMessage(err, 'Не удалось открыть демо.')); }
+    finally { setBusy(false); }
+  }
+
+  function signOut() {
+    auth.signOut();
+    resetSession();
+    setEmail('');
+    setPassword('');
+    setError('');
+    setLoginDestination(null);
+    navigate('/auth', { replace: true });
+  }
 
   async function signIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -30,8 +54,8 @@ export function AuthPage() {
       return;
     }
     const next = search.get('next');
-    const allowed = ['/', '/setup', '/analytics', '/transactions', '/discounts', '/goals',
-      '/admin', '/more/support', '/more/settings', '/more/profile', '/more/profile/settings', '/more/profile/achievements',
+    const allowed = ['/', '/setup', '/analytics', '/transactions', '/transactions/categories', '/discounts', '/goals',
+      '/admin', '/more/calculator', '/more/support', '/more/settings', '/more/profile', '/more/profile/settings', '/more/profile/achievements',
       '/more/profile/achievements/statistics', '/more/profile/challenges'];
     setLoginDestination(next && allowed.includes(next) ? next : '/');
     setBusy(true); setError('');
@@ -63,6 +87,8 @@ export function AuthPage() {
         {error ? <p className="field-error" role="alert">{error}</p> : null}
         <button className="button-primary" type="submit" disabled={busy}>{busy ? 'Входим…' : 'Войти'}</button>
       </form>
+      {demo.data && <button className="button-secondary mt-4 w-full" type="button" disabled={busy}
+        onClick={() => void startDemo()}>Попробовать демоверсию</button>}
       <p className="onboarding-footer">Нет аккаунта? <Link className="inline-link" to="/register">Создать аккаунт</Link></p>
     </div>;
   }

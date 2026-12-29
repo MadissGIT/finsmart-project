@@ -35,6 +35,19 @@ class GoalRepository:
         )
         return total if total is not None else Decimal(0)
 
+    async def total_since(self, goal_id: UUID, start: datetime, end: datetime) -> Decimal:
+        return await self._session.scalar(
+            select(func.coalesce(func.sum(GoalContribution.amount), 0)).where(
+                GoalContribution.goal_id == goal_id,
+                GoalContribution.created_at >= start,
+                GoalContribution.created_at < end,
+            )
+        ) or Decimal(0)
+
+    async def close(self, goal: Goal, closed_at: datetime) -> None:
+        goal.closed_at = closed_at
+        await self._session.commit()
+
     async def period_progress(
         self, user_id: UUID, start: datetime, end: datetime, timezone: str
     ) -> list[tuple[Goal, Decimal, Decimal, Decimal]]:

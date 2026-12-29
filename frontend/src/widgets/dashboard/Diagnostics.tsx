@@ -35,6 +35,9 @@ function HealthScore({ diagnosis }: { diagnosis: FinancialDiagnosis }) {
         </div>
         <p>{status}</p>
       </div>
+      {diagnosis.persona && diagnosis.persona !== status && (
+        <p className="diagnosis-note">Финансовый профиль · <strong>{diagnosis.persona}</strong></p>
+      )}
       <details className="diagnosis-indices">
         <summary>Из чего складывается рейтинг</summary>
         <dl>

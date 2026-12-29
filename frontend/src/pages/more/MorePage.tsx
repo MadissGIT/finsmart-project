@@ -1,4 +1,4 @@
-import { BadgeAlert, BookText, ChevronRight, MessageSquareHeart, MessagesSquare, Settings, ShieldCheck, UserRound } from 'lucide-react';
+import { BadgeAlert, BookText, Calculator, ChevronRight, MessageSquareHeart, MessagesSquare, Settings, ShieldCheck, UserRound } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/features/auth/model/context';
 import { profilePath } from '@/pages/profile/paths';
@@ -7,6 +7,7 @@ import './more.css';
 
 const links = [
   { to: profilePath, title: 'Профиль', icon: UserRound },
+  { to: '/more/calculator', title: 'Калькулятор экономии', description: 'Расчёт за месяц и год', icon: Calculator },
   { to: '/more/knowledge', title: 'База знаний', description: 'Статьи и советы', icon: BookText },
   { to: '/more/faq', title: 'Вопрос-ответ', description: 'Частые вопросы', icon: MessagesSquare },
   { to: '/more/support', title: 'Поддержка', description: 'Помощь и обратная связь', icon: MessageSquareHeart },

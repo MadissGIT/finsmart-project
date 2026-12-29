@@ -11,6 +11,9 @@ import { incomeRanges, profileGoals } from '@/features/onboarding/model/validati
 import { MoreHeading } from '@/pages/more/MoreUi';
 import { useApiMutation } from '@/shared/api/useApiMutation';
 import { FormField } from '@/shared/ui/FormField';
+import { avatars, isAvatar } from '@/entities/user/model/types';
+import { AccountActions } from './AccountActions';
+import { DisplayCurrency } from './DisplayCurrency';
 import { ProfileAvatar } from './ProfilePage';
 import { profilePath } from './paths';
 
@@ -56,12 +59,13 @@ export function ProfileSettings({ user }: { user: UserProfile }) {
   });
   const [saved, setSaved] = useState(user);
   const [fullName, setFullName] = useState(user.full_name);
+  const [avatar, setAvatar] = useState(user.avatar ?? null);
   const [goal, setGoal] = useState(user.goal ?? legacy?.goal ?? '');
   const [incomeRange, setIncomeRange] = useState(user.income_range ?? legacy?.incomeRange ?? '');
   const [notice, setNotice] = useState(false);
   const name = fullName.trim();
   const needsTransfer = legacy !== null && !saved.preferences_saved;
-  const dirty = needsTransfer || name !== saved.full_name
+  const dirty = needsTransfer || name !== saved.full_name || avatar !== (saved.avatar ?? null)
     || (goal || null) !== saved.goal || (incomeRange || null) !== saved.income_range;
 
   function save(event: FormEvent<HTMLFormElement>) {
@@ -70,11 +74,13 @@ export function ProfileSettings({ user }: { user: UserProfile }) {
     setNotice(false);
     void mutation.run(() => updateCurrentUser({
       full_name: name,
+      ...(avatar !== (saved.avatar ?? null) ? { avatar } : {}),
       goal: goal || null,
       income_range: incomeRange || null,
     }), (updated) => {
       setSaved(updated);
       setFullName(updated.full_name);
+      setAvatar(updated.avatar ?? null);
       setGoal(updated.goal ?? '');
       setIncomeRange(updated.income_range ?? '');
       updateSession({
@@ -89,15 +95,21 @@ export function ProfileSettings({ user }: { user: UserProfile }) {
   function signOut() {
     resetSession();
     auth.signOut();
-    window.location.replace('/welcome');
+    window.location.replace('/auth');
   }
 
   return (
     <div className="more-page profile-page profile-settings">
       <MoreHeading title="Профиль" back={back} />
-      <div className="profile-identity"><ProfileAvatar /></div>
+      <div className="profile-identity"><ProfileAvatar avatar={avatar} /></div>
       <form className="profile-settings-form" onChange={() => setNotice(false)} onSubmit={save} aria-busy={mutation.busy}>
         <div className="profile-card profile-settings-fields">
+          <label htmlFor="profile-avatar">Аватар</label>
+          <select id="profile-avatar" className="rounded-xl bg-slate-100 p-2" value={avatar ?? ''} disabled={mutation.busy}
+            onChange={(event) => setAvatar(isAvatar(event.target.value) ? event.target.value : null)}>
+            <option value="">Стандартный</option>
+            {Object.entries(avatars).map(([id, option]) => <option key={id} value={id}>{option.emoji} {option.name}</option>)}
+          </select>
           <FormField id="profile-full-name" label="Имя" value={fullName} maxLength={200} autoComplete="name"
             onChange={(event) => setFullName(event.target.value)} disabled={mutation.busy} required
             icon={<UserRound size={16} />} />
@@ -117,6 +129,8 @@ export function ProfileSettings({ user }: { user: UserProfile }) {
           {mutation.busy ? 'Сохраняем…' : 'Сохранить'}
         </button>
       </form>
+      <DisplayCurrency user={user} />
+      <AccountActions email={user.email} canDelete={user.role === 'user'} onDone={signOut} />
       <button className="profile-sign-out" type="button" onClick={signOut} disabled={mutation.busy}>Выйти</button>
     </div>
   );

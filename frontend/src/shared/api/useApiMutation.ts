@@ -23,5 +23,5 @@ export function useApiMutation() {
       if (alive.current) setBusy(false);
     }
   }
-  return { run, busy, error };
+  return { run, busy, error, reset: () => setError(null) };
 }

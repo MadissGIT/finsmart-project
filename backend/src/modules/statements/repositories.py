@@ -145,8 +145,13 @@ class TransactionRepository:
             select(GoalContribution).where(GoalContribution.transaction_id == transaction_id)
         )
 
-    async def get_category(self, category_id: int) -> Category | None:
-        return await self._session.get(Category, category_id)
+    async def get_category(self, category_id: int, user_id: UUID) -> Category | None:
+        return await self._session.scalar(
+            select(Category).where(
+                Category.id == category_id,
+                (Category.owner_id.is_(None) | (Category.owner_id == user_id)),
+            )
+        )
 
     async def correct_category(
         self,

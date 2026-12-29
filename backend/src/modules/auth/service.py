@@ -1,18 +1,20 @@
 import hashlib
 import hmac
+import secrets
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 import jwt
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, SecretStr, ValidationError
 from starlette.concurrency import run_in_threadpool
 
 from src.core.settings import AuthSettings
 from src.db.models import RefreshSession, User
 from src.modules.auth.repositories import AuthRepository
 from src.modules.auth.schemas import (
+    CredentialUpdate,
     InvalidCredentialsError,
     LoginRequest,
     ProfileUpdate,
@@ -61,6 +63,20 @@ class AuthService:
             preferences_saved=bool({"goal", "income_range"} & request.model_fields_set),
         )
         await self._auth_repository.add_user(user)
+        return await self._issue_tokens(user, None)
+
+    async def demo_login(self, now: datetime) -> TokenResponse:
+        account_id = uuid4()
+        user = User(
+            id=account_id,
+            email=f"demo-{account_id.hex}@example.com",
+            hashed_password=await run_in_threadpool(
+                self._password_hasher.hash, secrets.token_urlsafe(32)
+            ),
+            full_name="Демо ФинСмарт",
+        )
+        await self._auth_repository.add_user(user)
+        self._auth_repository.stage_demo_data(account_id, now)
         return await self._issue_tokens(user, None)
 
     async def login(self, request: LoginRequest) -> TokenResponse:
@@ -168,8 +184,52 @@ class AuthService:
             user_id=user.id, email=user.email, access_token=access, refresh_token=refresh
         )
 
+    async def _verify_account_change(self, user: User, password: SecretStr) -> User:
+        version = user.session_version
+        locked = await self._auth_repository.lock_user(user.id)
+        if locked is None or locked.blocked_at is not None or locked.session_version != version:
+            raise InvalidCredentialsError("Войдите в аккаунт заново")
+        try:
+            await run_in_threadpool(
+                self._password_hasher.verify, locked.hashed_password, password.get_secret_value()
+            )
+        except (VerificationError, InvalidHashError) as err:
+            raise InvalidCredentialsError("Текущий пароль указан неверно") from err
+        return locked
+
+    async def update_credentials(self, user: User, request: CredentialUpdate) -> None:
+        user = await self._verify_account_change(user, request.current_password)
+        email = str(request.email).lower() if request.email is not None else user.email
+        if email == user.email and request.password is None:
+            raise ValueError("Укажите новый email или пароль")
+        user.email = email
+        if request.password is not None:
+            user.hashed_password = await run_in_threadpool(
+                self._password_hasher.hash, request.password.get_secret_value()
+            )
+        user.session_version += 1
+        await self._auth_repository.update_credentials(user)
+
+    async def delete_account(self, user: User, password: SecretStr) -> None:
+        user = await self._verify_account_change(user, password)
+        if user.role != "user":
+            raise PermissionError("Сначала снимите служебную роль с аккаунта")
+        await self._auth_repository.delete_user(user)
+
+    async def update_notifications(self, user: User, enabled: bool) -> User:
+        user.notifications_enabled = enabled
+        await self._auth_repository.save_user(user)
+        return user
+
+    async def update_currency(self, user: User, currency: str) -> User:
+        user.display_currency = currency
+        await self._auth_repository.save_user(user)
+        return user
+
     async def update_profile(self, user: User, request: ProfileUpdate) -> User:
         user.full_name = request.full_name
+        if "avatar" in request.model_fields_set:
+            user.avatar = request.avatar
         if "goal" in request.model_fields_set:
             user.goal = request.goal
         if "income_range" in request.model_fields_set:

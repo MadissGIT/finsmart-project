@@ -10,6 +10,7 @@ from src.modules.analytics.schemas import (
     DiagnosticAlert,
     HealthIndices,
     IdleCash,
+    RecurringPayment,
 )
 
 D = Decimal
@@ -266,3 +267,35 @@ def diagnose(
             )
         )
     return alerts
+
+
+def upcoming_payments(
+    rows: list[tuple[Transaction, BudgetGroup]], today: date, timezone: ZoneInfo
+) -> list[RecurringPayment]:
+    payments: dict[tuple[str, Decimal], dict[date, Transaction]] = defaultdict(dict)
+    for row, _ in rows:
+        if row.operation_type is OperationType.DEBIT:
+            day = row.transaction_date.astimezone(timezone).date()
+            payments[(row.merchant_name, row.amount)][day] = row
+
+    results = []
+    for dates in payments.values():
+        recent = sorted(dates)[-3:]
+        if len(recent) != 3:
+            continue
+        older, previous, latest = recent
+        first_gap, last_gap = (previous - older).days, (latest - previous).days
+        if not (27 <= first_gap <= 33 and 27 <= last_gap <= 33):
+            continue
+        expected_on = latest + timedelta(days=(first_gap + last_gap + 1) // 2)
+        if 0 <= (expected_on - today).days <= 5:
+            last = dates[latest]
+            results.append(
+                RecurringPayment(
+                    id=last.id,
+                    merchant_name=last.merchant_name,
+                    amount=last.amount,
+                    expected_on=expected_on,
+                )
+            )
+    return sorted(results, key=lambda item: (item.expected_on, item.merchant_name, item.id))

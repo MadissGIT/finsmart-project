@@ -1,5 +1,5 @@
 import calendar
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
 from uuid import UUID
 from zoneinfo import ZoneInfo
@@ -65,7 +65,7 @@ class GoalService:
     def _response(goal: Goal, current: Decimal, today: date, income: Decimal) -> GoalResponse:
         months = months_left(today, goal.deadline)
         remaining = goal.target_amount - current
-        payment = monthly_payment(remaining, months)
+        payment = monthly_payment(remaining, months) if goal.closed_at is None else Decimal(0)
         warning = None
         if payment > income / 2:
             if income:
@@ -87,6 +87,7 @@ class GoalService:
             weekly_payment_recommended=(payment / Decimal("4.33")).quantize(CENT),
             progress_percent=min(Decimal(100), current / goal.target_amount * 100).quantize(CENT),
             months_left=months.quantize(CENT),
+            closed_at=goal.closed_at,
             exceeds_half_income=warning is not None,
             warning=warning,
         )
@@ -99,7 +100,34 @@ class GoalService:
     async def get_goal(self, user_id: UUID, goal_id: UUID, today: date) -> GoalResponse:
         goal = await self._get(user_id, goal_id, lock=False)
         current = await self._goal_repository.total(goal.id)
-        return self._response(goal, current, today, await self._monthly_income(user_id, today))
+        result = self._response(goal, current, today, await self._monthly_income(user_id, today))
+        observed_days = min(
+            30, (today - goal.created_at.astimezone(self._financial_timezone).date()).days + 1
+        )
+        if (
+            goal.closed_at is None
+            and result.current_amount < result.target_amount
+            and observed_days >= 7
+        ):
+            start = datetime.combine(
+                today - timedelta(days=observed_days - 1), time.min, self._financial_timezone
+            )
+            end = datetime.combine(today + timedelta(days=1), time.min, self._financial_timezone)
+            saved = await self._goal_repository.total_since(goal.id, start, end)
+            if saved > 0:
+                days = int(
+                    ((goal.target_amount - current) * observed_days / saved).to_integral_value(
+                        ROUND_CEILING
+                    )
+                )
+                if days <= (date.max - today).days:
+                    result.forecast_date = today + timedelta(days=days)
+        return result
+
+    async def close(self, user_id: UUID, goal_id: UUID) -> None:
+        goal = await self._get(user_id, goal_id, lock=True)
+        if goal.closed_at is None:
+            await self._goal_repository.close(goal, datetime.now(UTC))
 
     async def create(self, user_id: UUID, payload: GoalCreate, today: date) -> GoalResponse:
         if payload.deadline < today:
@@ -114,6 +142,8 @@ class GoalService:
     ) -> GoalResponse:
         goal = await self._get(user_id, goal_id, lock=True)
         current = await self._goal_repository.total(goal.id)
+        if goal.closed_at is not None:
+            raise InvalidGoalError("Копилка закрыта")
         if payload.deadline is not None and payload.deadline < today:
             raise InvalidGoalError("Срок копилки не может быть в прошлом")
         if payload.target_amount is not None and payload.target_amount < current:
@@ -135,6 +165,8 @@ class GoalService:
     ) -> DepositResponse:
         goal = await self._get(user_id, goal_id, lock=True)
         current = await self._goal_repository.total(goal.id)
+        if goal.closed_at is not None:
+            raise InvalidGoalError("Копилка закрыта")
         if transaction_id is not None and goal.deadline < today:
             raise InvalidGoalError("Срок этой копилки истёк")
         if current + payload.amount > goal.target_amount:

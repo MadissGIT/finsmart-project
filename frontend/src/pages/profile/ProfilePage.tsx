@@ -1,7 +1,8 @@
 import { ChevronRight, Info, Paintbrush, Target, UserRound } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { getDiagnosis } from '@/entities/analytics/api';
-import type { UserProfile } from '@/entities/user/model/types';
+import { avatars } from '@/entities/user/model/types';
+import type { Avatar, UserProfile } from '@/entities/user/model/types';
 import { presetRange } from '@/features/dashboard/model/period';
 import { useNotifications } from '@/features/notifications/model/context';
 import { MoreError, MoreHeading } from '@/pages/more/MoreUi';
@@ -14,10 +15,11 @@ function getCurrentDiagnosis(signal: AbortSignal) {
   return getDiagnosis(presetRange('current_month', financialToday()), signal);
 }
 
-export function ProfileAvatar({ editable = false }: { editable?: boolean }) {
+export function ProfileAvatar({ avatar, editable = false }: { avatar?: Avatar | null; editable?: boolean }) {
   return (
     <div className="profile-avatar">
-      <UserRound size={50} strokeWidth={1.45} aria-hidden="true" />
+      {avatar ? <span className="text-4xl" role="img" aria-label={avatars[avatar].name}>{avatars[avatar].emoji}</span>
+        : <UserRound size={50} strokeWidth={1.45} aria-hidden="true" />}
       {editable && (
         <Link className="profile-avatar-edit" to={settingsPath} aria-label="Редактировать профиль">
           <Paintbrush size={15} strokeWidth={1.6} aria-hidden="true" />
@@ -65,7 +67,7 @@ export function ProfilePage({ user }: { user: UserProfile }) {
     <div className="more-page profile-page">
       <MoreHeading title="Профиль" />
       <section className="profile-identity" aria-labelledby="profile-name">
-        <ProfileAvatar editable />
+        <ProfileAvatar editable avatar={user.avatar} />
         <h2 id="profile-name">{user.full_name}</h2>
         {data && <LeagueStatus league={data.league} points={data.reward_points} />}
       </section>

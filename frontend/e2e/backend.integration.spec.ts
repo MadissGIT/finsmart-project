@@ -81,8 +81,9 @@ test('живой API возвращает операции выбранного 
 
 test('регистрация и импорт настоящего CSV пополняют аккаунт через backend', async ({ page }, testInfo) => {
   const email = testEmail();
-  await page.goto('/welcome');
+  await page.goto('/auth');
   await page.getByRole('link', { name: 'Создать аккаунт', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Создать аккаунт', exact: true })).toBeVisible();
   await page.getByLabel('Email', { exact: true }).fill(email);
   await page.getByLabel('Пароль', { exact: true }).fill(TEST_PASSWORD);
   await page.getByLabel('Повторите пароль', { exact: true }).fill(TEST_PASSWORD);

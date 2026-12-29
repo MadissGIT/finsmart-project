@@ -6,6 +6,7 @@ interface AuthContextValue {
   user: UserProfile | null;
   error: string | null;
   signIn: (fields: LoginRequest) => Promise<void>;
+  signInDemo: () => Promise<string>;
   createAccount: (fields: RegisterRequest) => Promise<string>;
   signOut: () => void;
   retryProfile: () => void;

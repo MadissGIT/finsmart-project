@@ -13,9 +13,12 @@ class LimitRepository:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
 
-    async def category_group(self, category_id: int) -> BudgetGroup | None:
+    async def category_group(self, category_id: int, user_id: UUID) -> BudgetGroup | None:
         return await self._session.scalar(
-            select(Category.budget_group).where(Category.id == category_id)
+            select(Category.budget_group).where(
+                Category.id == category_id,
+                (Category.owner_id.is_(None) | (Category.owner_id == user_id)),
+            )
         )
 
     async def save(self, user_id: UUID, category_id: int, amount: Decimal) -> None:

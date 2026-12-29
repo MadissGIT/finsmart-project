@@ -1,10 +1,12 @@
 import { Fragment, useCallback, useState } from 'react';
 import { ArrowLeft, Bookmark, Clock, Share } from 'lucide-react';
 import { Link, useLocation, useParams } from 'react-router-dom';
-import { getArticle, isArticleId } from '@/entities/article/api';
+import { getArticle, getReadingPoints, isArticleId, markArticleRead } from '@/entities/article/api';
 import type { Article } from '@/entities/article/model/types';
 import { MoreError, MoreHeading } from './MoreUi';
 import { useSavedArticles } from './reading';
+import { useAuth } from '@/features/auth/model/context';
+import { useApiMutation } from '@/shared/api/useApiMutation';
 import { useApiQuery } from '@/shared/api/useApiQuery';
 
 function ArticleText({ text }: { text: string }) {
@@ -56,6 +58,14 @@ function ArticleContent({ article, back }: { article: Article; back: string }) {
   const { saved, toggle } = useSavedArticles();
   const [notice, setNotice] = useState('');
   const isSaved = saved.includes(article.id);
+  const userId = useAuth().user?.id;
+  const reading = useCallback((signal: AbortSignal) => {
+    if (!userId) return Promise.resolve(0);
+    return getReadingPoints(article.id, signal);
+  }, [article.id, userId]);
+  const points = useApiQuery(reading, !!userId, true);
+  const markRead = useApiMutation();
+
 
   async function share() {
     const url = new URL('/more/knowledge/' + article.id, window.location.origin).href;
@@ -94,6 +104,15 @@ function ArticleContent({ article, back }: { article: Article; back: string }) {
           </section>
         )}
       </div>
+      {userId && (
+        <div className="my-4 grid gap-2">
+          {points.error ? <button className="button-secondary" type="button" onClick={points.retry}>Повторить загрузку статуса</button>
+            : points.data ? <p role="status">Прочитано · +{points.data} баллов финансовой грамотности</p>
+              : <button className="button-secondary" type="button" disabled={points.loading || markRead.busy}
+                onClick={() => void markRead.run(() => markArticleRead(article.id), points.retry)}>Отметить как прочитанное</button>}
+          {markRead.error && <p className="field-error" role="alert">{markRead.error}</p>}
+        </div>
+      )}
       <button type="button" className="button-primary knowledge-save" aria-label="Избранное" aria-pressed={isSaved} onClick={() => toggle(article.id)}>
         <Bookmark size={18} fill={isSaved ? 'currentColor' : 'none'} aria-hidden="true" />
         {isSaved ? 'Убрать из избранного' : 'Сохранить в избранное'}

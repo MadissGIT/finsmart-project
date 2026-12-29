@@ -18,6 +18,7 @@ from sqlalchemy import (
     UniqueConstraint,
     false,
     func,
+    true,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -77,16 +78,32 @@ class User(Base):
     preferences_saved: Mapped[bool] = mapped_column(server_default=false())
     welcome_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     first_manual_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    avatar: Mapped[str | None] = mapped_column(String(16))
+    notifications_enabled: Mapped[bool] = mapped_column(server_default=true())
+    display_currency: Mapped[str] = mapped_column(String(3), server_default="RUB")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class Category(Base):
     __tablename__ = "categories"
+    __table_args__ = (UniqueConstraint("owner_id", "name", postgresql_nulls_not_distinct=True),)
 
     id: Mapped[int] = mapped_column(Identity(), primary_key=True)
     parent_id: Mapped[int | None] = mapped_column(ForeignKey("categories.id", ondelete="RESTRICT"))
-    name: Mapped[str] = mapped_column(String(100), unique=True)
+    name: Mapped[str] = mapped_column(String(100))
+    owner_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     budget_group: Mapped[BudgetGroup] = mapped_column(Enum(BudgetGroup, name="budget_group"))
+
+
+class HiddenCategory(Base):
+    __tablename__ = "hidden_categories"
+
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    category_id: Mapped[int] = mapped_column(
+        ForeignKey("categories.id", ondelete="CASCADE"), primary_key=True
+    )
 
 
 class CategoryRule(Base):
@@ -170,6 +187,7 @@ class Goal(Base):
     target_amount: Mapped[Decimal] = mapped_column(Numeric(14, 2))
     deadline: Mapped[date]
     icon: Mapped[str] = mapped_column(String(32), server_default="target")
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -310,6 +328,18 @@ class KnowledgeArticle(Base):
     action_checklist: Mapped[list[str]] = mapped_column(JSONB)
     tags: Mapped[list[str]] = mapped_column(JSONB)
     status: Mapped[str] = mapped_column(String(16), server_default="draft")
+
+
+class ArticleRead(Base):
+    __tablename__ = "article_reads"
+
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    article_id: Mapped[str] = mapped_column(
+        String(40), ForeignKey("knowledge_articles.id", ondelete="CASCADE"), primary_key=True
+    )
+    points: Mapped[int]
 
 
 class StatementImport(Base):

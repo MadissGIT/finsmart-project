@@ -8,7 +8,7 @@ const item = { id: 'dc028083-bc14-459d-b42b-123456789abc', amount: 250, operatio
 async function prepare(page: Page, empty = false) {
   await mockAccount(page);
   const queries: string[] = [];
-  await page.route('**/api/v1/categories', (route) => route.fulfill({ json: categories }));
+  await page.route('**/api/v1/categories/mine', (route) => route.fulfill({ json: categories.map((category) => ({ ...category, personal: false, hidden: false })) }));
   await page.route('**/api/v1/transactions**', (route) => {
     if (route.request().method() !== 'GET') return route.fulfill({ status: 500, json: { detail: 'Не удалось сохранить' } });
     queries.push(new URL(route.request().url()).search);

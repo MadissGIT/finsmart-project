@@ -53,9 +53,12 @@ class FinancialHealthService:
         active_goals = 0
         goals_on_track = True
         for goal, previous, actual, on_time in progress:
-            active_goals += previous + actual < goal.target_amount
+            open_at_end = goal.closed_at is None or goal.closed_at >= end
+            active_goals += open_at_end and previous + actual < goal.target_amount
             plan_start = max(from_date, goal.created_at.astimezone(self._financial_timezone).date())
             plan_end = min(to_date, goal.deadline)
+            if goal.closed_at is not None:
+                plan_end = min(plan_end, goal.closed_at.astimezone(self._financial_timezone).date())
             if plan_end < plan_start or previous >= goal.target_amount:
                 continue
             plan = monthly_payment(

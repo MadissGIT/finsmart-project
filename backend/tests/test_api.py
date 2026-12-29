@@ -89,7 +89,9 @@ def test_cors_rejects_untrusted_origin() -> None:
 @pytest.mark.parametrize(
     ("revision", "expected_status"),
     [
-        ("0011_admin_panel", 200),
+        ("0013_display_currency", 200),
+        ("0012_customer_workflows", 503),
+        ("0011_admin_panel", 503),
         ("0010_support_welcome_savings", 503),
         ("0009_profile_and_gamification", 503),
         ("0008_user_birth_date", 503),

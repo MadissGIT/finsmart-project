@@ -1,3 +1,4 @@
+import { getRecurringPayments } from '@/entities/analytics/recurring';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { PropsWithChildren } from 'react';
 import { syncGameProgress } from '@/entities/gamification/api';
@@ -9,7 +10,7 @@ import { useApiQuery } from '@/shared/api/useApiQuery';
 import { financialToday } from '@/shared/lib/calendar';
 import { NotificationsContext } from './model/context';
 import {
-  createGameNotifications, createGoalNotifications, createLimitNotifications, createWelcomeNotification, loadNotificationStatuses, saveNotificationStatuses,
+  createGameNotifications, createGoalNotifications, createLimitNotifications, createRecurringNotifications, createWelcomeNotification, loadNotificationStatuses, saveNotificationStatuses,
 } from './model/notifications';
 import type { LimitSnapshot, NotificationStatus, NotificationStatuses } from './model/notifications';
 
@@ -19,7 +20,9 @@ async function loadLimitSnapshot(signal: AbortSignal): Promise<LimitSnapshot> {
 }
 
 export function NotificationsProvider({ children }: PropsWithChildren) {
-  const userId = useAuth().user?.id;
+  const { user } = useAuth();
+  const userId = user?.id;
+  const enabled = user?.notifications_enabled !== false;
   const signedIn = Boolean(userId);
   const storageKey = userId ? 'finsmart.notifications.v1:' + userId : '';
   const [stored, setStored] = useState<{ key: string; statuses: NotificationStatuses }>();
@@ -35,6 +38,9 @@ export function NotificationsProvider({ children }: PropsWithChildren) {
     if (!userId) throw new Error('Нет активной сессии');
     return syncGameProgress(signal);
   }, [userId]);
+  const loadRecurring = useCallback((signal: AbortSignal) =>
+    userId ? getRecurringPayments(signal) : Promise.resolve([]), [userId]);
+  const recurring = useApiQuery(loadRecurring, signedIn && enabled, true);
   const game = useApiQuery(loadGame, signedIn, true);
   const limits = useApiQuery(loadLimits, signedIn, true);
   const goals = useApiQuery(loadGoals, signedIn, true);
@@ -42,13 +48,15 @@ export function NotificationsProvider({ children }: PropsWithChildren) {
   const retryLimits = limits.retry;
   const retryGoals = goals.retry;
   const retryGame = game.retry;
+  const retryRecurring = recurring.retry;
 
   const refresh = useCallback(() => {
     if (!signedIn) return;
     retryLimits();
     retryGoals();
     retryGame();
-  }, [signedIn, retryLimits, retryGoals, retryGame]);
+    retryRecurring();
+  }, [signedIn, retryLimits, retryGoals, retryGame, retryRecurring]);
 
   useEffect(() => {
     if (!signedIn) return;
@@ -72,12 +80,13 @@ export function NotificationsProvider({ children }: PropsWithChildren) {
   }, [storageKey]);
 
   const welcome = createWelcomeNotification(game.data?.welcome_stage ?? null);
-  const alerts = [
+  const alerts = enabled ? [
     ...(welcome ? [welcome] : []),
     ...(limits.data ? createLimitNotifications(limits.data) : []),
     ...(goals.data ? createGoalNotifications(goals.data, financialToday()) : []),
     ...(game.data ? createGameNotifications(game.data) : []),
-  ].filter(({ id }) => statuses[id] !== 'dismissed');
+    ...(recurring.data ? createRecurringNotifications(recurring.data) : []),
+  ].filter(({ id }) => statuses[id] !== 'dismissed') : [];
   const unread = alerts.filter(({ id }) => !statuses[id]);
 
   function update(ids: string[], status: NotificationStatus) {

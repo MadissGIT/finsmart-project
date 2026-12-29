@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { ArrowLeft, Plus } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
-import { deleteGoal, getGoal } from '@/entities/goal/api';
+import { closeGoal, deleteGoal, getGoal } from '@/entities/goal/api';
 import type { Goal, GoalDepositResponse } from '@/entities/goal/model/types';
 import { formatDeadline, goalStatus, goalStatusLabels, remainingAmount } from '@/features/goals/model/goals';
 import { GoalDeposit } from '@/features/goals/ui/GoalDeposit';
@@ -33,9 +33,10 @@ function DeleteGoalDialog({ goal, onClose, onDeleted }: { goal: Goal; onClose: (
 
 export function GoalDetails({ id, back }: { id: string; back: string }) {
   const navigate = useNavigate();
-  const [dialog, setDialog] = useState<'edit' | 'deposit' | 'delete' | null>(null);
+  const [dialog, setDialog] = useState<'edit' | 'deposit' | 'close' | 'delete' | null>(null);
   const [receipt, setReceipt] = useState<GoalDepositResponse | null>(null);
   const [notice, setNotice] = useState('');
+  const closing = useApiMutation();
   const valid = isUuid(id);
   const load = useCallback((signal: AbortSignal) => getGoal(id, signal), [id]);
   const query = useApiQuery(load, valid);
@@ -52,6 +53,7 @@ export function GoalDetails({ id, back }: { id: string; back: string }) {
   }
 
   const status = goal && goalStatus(goal);
+  const acceptingDeposits = status === 'active' || status === 'expired';
 
   return (
     <div className="goals-page goal-detail">
@@ -79,19 +81,24 @@ export function GoalDetails({ id, back }: { id: string; back: string }) {
           <GoalProgress goal={goal} />
           <dl>
             <div><dt>Осталось накопить</dt><dd>{formatMoney(remainingAmount(goal))}</dd></div>
-            {status !== 'completed' && <>
+            {acceptingDeposits && <>
               <div><dt>Взнос в месяц</dt><dd>{formatMoney(goal.monthly_payment_recommended)}</dd></div>
               <div><dt>Взнос в неделю</dt><dd>{formatMoney(goal.weekly_payment_recommended)}</dd></div>
+              <div><dt>Прогноз по текущему темпу</dt><dd>{goal.forecast_date ? formatDeadline(goal.forecast_date) : 'Пока мало данных'}</dd></div>
             </>}
           </dl>
-          {goal.warning && status !== 'completed' && <p className="goal-warning">{goal.warning}</p>}
-          {status !== 'completed' && <button type="button" className="button-primary" onClick={() => setDialog('deposit')}>
+          {goal.warning && acceptingDeposits && <p className="goal-warning">{goal.warning}</p>}
+          {acceptingDeposits && <button type="button" className="button-primary" onClick={() => setDialog('deposit')}>
             <Plus size={17} aria-hidden="true" />Пополнить
           </button>}
         </section>
         <GoalHistory id={id} />
         <div className="goal-detail-actions">
-          <button type="button" className="button-secondary" onClick={() => setDialog('edit')}>Редактировать</button>
+          {status !== 'closed' && <button type="button" className="button-secondary" onClick={() => setDialog('edit')}>Редактировать</button>}
+          {acceptingDeposits && <button type="button" className="button-secondary" onClick={() => {
+            closing.reset();
+            setDialog('close');
+          }}>Закрыть досрочно</button>}
           <button type="button" className="text-link goal-delete-link" onClick={() => setDialog('delete')}>Удалить копилку</button>
         </div>
         {dialog === 'edit' && <GoalForm original={goal} onClose={close} onSaved={() => {
@@ -100,6 +107,16 @@ export function GoalDetails({ id, back }: { id: string; back: string }) {
         {dialog === 'deposit' && <GoalDeposit goal={goal} onClose={close} onSaved={(result) => {
           close(); setNotice(''); setReceipt(result); query.retry();
         }} />}
+        {dialog === 'close' && <Modal open title="Закрыть копилку досрочно?" busy={closing.busy} onClose={close}>
+          <p>Сумма и история пополнений сохранятся. Новые взносы в эту копилку будут недоступны.</p>
+          {closing.error && <p role="alert">{closing.error}</p>}
+          <div className="goal-confirm-actions">
+            <button type="button" className="button-secondary" disabled={closing.busy} onClick={close}>Отмена</button>
+            <button type="button" className="button-primary" disabled={closing.busy} onClick={() => void closing.run(
+              () => closeGoal(goal.id), () => { close(); setNotice('Копилка закрыта.'); query.retry(); }
+            )}>Закрыть копилку</button>
+          </div>
+        </Modal>}
         {dialog === 'delete' && <DeleteGoalDialog goal={goal} onClose={close} onDeleted={() => navigate(back, { replace: true })} />}
       </>}
       {receipt && <Modal open title="Цель пополнена!" className="goal-dialog goal-confirm" onClose={() => setReceipt(null)}>

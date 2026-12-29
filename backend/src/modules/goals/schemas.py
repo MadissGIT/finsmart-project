@@ -61,6 +61,8 @@ class GoalResponse(BaseModel):
     weekly_payment_recommended: JsonDecimal
     progress_percent: JsonDecimal
     months_left: JsonDecimal
+    closed_at: datetime | None = None
+    forecast_date: date | None = None
     exceeds_half_income: bool
     warning: str | None
 

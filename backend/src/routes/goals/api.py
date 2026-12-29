@@ -73,6 +73,12 @@ async def deposit(
     return await service.deposit(user_id=user.id, goal_id=goal_id, payload=payload, today=today)
 
 
+@router.put("/{goal_id}/close", status_code=204)
+async def close_goal(goal_id: UUID, user: CurrentUser, service: Goals) -> Response:
+    await service.close(user_id=user.id, goal_id=goal_id)
+    return Response(status_code=204)
+
+
 @router.delete("/{goal_id}", status_code=204)
 async def delete_goal(goal_id: UUID, user: CurrentUser, service: Goals) -> Response:
     await service.delete(user_id=user.id, goal_id=goal_id)

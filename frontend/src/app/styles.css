@@ -101,13 +101,6 @@
 .profile-form { flex: 1; }
 .profile-preferences { display: grid; gap: 16px; margin-top: 12px; }
 .profile-form-actions { display: grid; margin-top: auto; padding-top: 30px; }
-.welcome-page { display: flex; flex: 1; flex-direction: column; padding-top: 40px; }
-.welcome-brand { margin: 0; line-height: 1; }
-.welcome-tagline { margin-top: 18px; color: #596278; font-size: 16px; font-weight: 600; line-height: 1.4; }
-.welcome-description { margin-top: 12px; color: #8a92a5; font-size: 12px; line-height: 1.4; }
-.welcome-illustration { display: block; width: min(100%, 270px); height: 200px; object-fit: contain; margin: 18px auto 24px; }
-.welcome-actions { display: grid; gap: 10px; margin-top: auto; }
-.welcome-demo-link { min-height: 26px; margin-top: 12px; font-size: 11px; }
 .success-illustration { object-fit: contain; width: 220px; height: 170px; margin: 14px auto 8px; }
 .success-title { margin-top: 8px; }
 .success-description { font-size: 14px; }

@@ -36,7 +36,10 @@ class LimitService:
         self._timezone = timezone
 
     async def set_limit(self, user_id: UUID, category_id: int, amount: Decimal) -> None:
-        if await self._repository.category_group(category_id) in (None, BudgetGroup.INCOME):
+        if await self._repository.category_group(category_id, user_id) in (
+            None,
+            BudgetGroup.INCOME,
+        ):
             raise InvalidLimitCategory("Выберите категорию расходов")
         await self._repository.save(user_id, category_id, amount)
 

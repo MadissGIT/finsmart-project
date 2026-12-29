@@ -18,12 +18,14 @@ export function TransactionForm({ categories, original, merchant, categoryId, on
     return {
       ...initial,
       merchant_name: merchant ?? '',
-      category_id: categoryId && eligibleCategories(categories, 'DEBIT').some(({ id }) => String(id) === categoryId) ? categoryId : '',
+      category_id: categoryId && eligibleCategories(categories, 'DEBIT').some(({ id, hidden }) => !hidden && String(id) === categoryId) ? categoryId : '',
     };
   });
   const [errors, setErrors] = useState<DraftErrors>({});
   const mutation = useApiMutation();
-  const available = eligibleCategories(categories, draft.operation_type);
+  const available = eligibleCategories(categories, draft.operation_type).filter(
+    (category) => !category.hidden || category.id === original?.category_id,
+  );
   function changeType(operation_type: OperationType) {
     setDraft((current) => ({ ...current, operation_type, category_id: eligibleCategories(categories, operation_type).some((category) => String(category.id) === current.category_id) ? current.category_id : '' }));
   }

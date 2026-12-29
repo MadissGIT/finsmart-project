@@ -12,6 +12,7 @@ class ProjectSettings(BaseSettings):
 
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
     financial_timezone: str = "Europe/Moscow"
+    demo_login: bool = False
 
     @field_validator("financial_timezone")
     @classmethod

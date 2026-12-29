@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { PropsWithChildren } from 'react';
-import { getCurrentUser, loginUser, registerUser } from '@/entities/user/api';
+import { getCurrentUser, loginDemo, loginUser, registerUser } from '@/entities/user/api';
 import type { UserProfile } from '@/entities/user/model/types';
 import { getRequestErrorMessage } from '@/shared/api/client';
 import { getAuthGeneration, getAuthTokens, setAuthTokens, subscribeAuth } from '@/shared/api/tokens';
@@ -38,6 +38,11 @@ export function AuthProvider({ children }: PropsWithChildren) {
   return <AuthContext.Provider value={{
     status, user, error,
     signIn: async (fields) => setAuthTokens(await loginUser(fields)),
+    signInDemo: async () => {
+      const demo = await loginDemo();
+      setAuthTokens(demo);
+      return demo.email;
+    },
     createAccount: async (fields) => {
       const registered = await registerUser(fields);
       setAuthTokens(registered);

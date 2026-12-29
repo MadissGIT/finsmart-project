@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useLocation } from 'react-router-dom';
-import { getCategories } from '@/entities/category/api';
+import { CategoryOffers } from '@/features/discounts/ui/CategoryOffers';
+import { getMyCategories } from '@/entities/category/api';
 import { removeCategoryLimit, saveCategoryLimit } from '@/entities/limit/api';
 import { useNotifications } from '@/features/notifications/model/context';
 import { getRequestErrorMessage } from '@/shared/api/client';
@@ -10,7 +11,7 @@ import { formatMoney } from '@/shared/lib/format';
 
 export function CategoryLimits() {
   const formId = useId();
-  const categories = useApiQuery(getCategories);
+  const categories = useApiQuery(getMyCategories);
   const { limits } = useNotifications();
   const section = useRef<HTMLElement>(null);
   const { hash, key } = useLocation();
@@ -60,7 +61,7 @@ export function CategoryLimits() {
       <div><label htmlFor={formId + "-category"}>Категория</label>
         <select id={formId + "-category"} className="block border p-2" required value={category} onChange={(event) => setCategory(event.target.value)}>
           <option value="">Выберите категорию</option>
-          {categories.data?.filter((item) => item.budget_group !== 'INCOME').map((item) => (
+          {categories.data?.filter((item) => item.budget_group !== 'INCOME' && !item.hidden).map((item) => (
             <option key={item.id} value={item.id}>{item.name}</option>
           ))}
         </select>
@@ -86,6 +87,7 @@ export function CategoryLimits() {
         <p>{formatMoney(item.spent)} из {formatMoney(item.amount)} · {item.percent}%</p>
         {item.status !== 'ok' && <p role="status">{item.status === 'reached'
           ? 'Лимит достигнут' : 'Израсходовано не менее 80% лимита'}</p>}
+        {item.spent > item.amount && <CategoryOffers categoryId={item.category_id} name={item.category_name} />}
       </li>)}
     </ul>
   </section>;
